@@ -1,4 +1,4 @@
-# Freehand conversation pruner —— 手动折叠 / 隐藏消息（Freehand 0.2.2）
+# freehand-less-context-buttons —— 手动折叠 / 隐藏消息（Freehand 0.2.2）
 
 > Upstream feature request: [microsoft/FreeHand#1396](https://github.com/microsoft/FreeHand/issues/1396)（已提交，OPEN）
 
@@ -64,10 +64,12 @@
 状态文件：
 
 ```
-$FREEHAND_HOME/storages/conversation-pruner/sessions/<session-id>.v1.json
+$FREEHAND_HOME/storages/less-context-buttons/sessions/<session-id>.v1.json
 ```
 
 其中 `originals` 保存隐藏前的原始 transcript item；`hidden` / `excluded` / `collapsed` 分别是页面可见性、是否仍在模型上下文、折叠状态。状态只影响当前机器，不随会话同步/导出。
+
+旧版目录 `storages/conversation-pruner/` 在新路径不存在时仍会被读取，之后保存写入 `storages/less-context-buttons/`，避免改名丢失已有归档。
 
 ### 4. 关键行为
 
@@ -104,7 +106,7 @@ freehand web --background --json
 
 然后刷新浏览器页面，或退出并重新打开桌面版。
 
-> 注意：本补丁只替换 `conversation_pruner.py`、`control.py`、`server.py`、`web/app.js`、`web/index.html`、`web/app.css`、`web/i18n.js`。
+> 注意：本补丁只替换 `less_context_buttons.py`、`control.py`、`server.py`、`web/app.js`、`web/index.html`、`web/app.css`、`web/i18n.js`。
 > `server.py` / `app.js` 等文件同时包含 recall 补丁的改动，因此干净安装上需要先打 conversation-recall 补丁；`recall.py` 和 locale 文件不包含在这 7 个差异文件中。
 
 ### 上游源码检出
@@ -114,7 +116,7 @@ git clone https://github.com/microsoft/FreeHand.git
 cd FreeHand
 # 先确认 src/freehand/recall.py 存在（recall 补丁），再：
 powershell -NoProfile -ExecutionPolicy Bypass -File `
-  ..\freehand-conversation-pruner\apply.ps1 -Target (Resolve-Path .\src\freehand)
+  ..\freehand-less-context-buttons\apply.ps1 -Target (Resolve-Path .\src\freehand)
 ```
 
 ## 四、测试
@@ -144,5 +146,5 @@ python -m unittest discover -s tests -v
 - 如果某轮最终回复仍带 `tool_calls`（例如用户打断在工具调用中间），**隐藏会被拒绝**并提示原因（避免留下孤立的 tool result 让 API 拒绝），**折叠仍可用**。
 - 排队/steer 消息（`queued: true`）不单独列出。
 - 隐藏只替换可见回复本身；OpenAI Responses 中独立的 `reasoning` item 不会被一起删除（其可见回答文本已移除）。
-- 归档不会自动过期；`$FREEHAND_HOME/storages/conversation-pruner/` 中保存有原文，注意隐私，不需要时可手动清理。
+- 归档不会自动过期；`$FREEHAND_HOME/storages/less-context-buttons/` 中保存有原文，注意隐私，不需要时可手动清理。
 - 未包含 DSH 插件中的 AI 主题分组/标签；本次复刻的是手动折叠/隐藏、批量管理、归档与恢复。

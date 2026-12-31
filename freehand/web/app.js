@@ -3098,7 +3098,7 @@ function RL(en, zh) { return recallZh() ? zh : en; }
 
 // ---- conversation pruner: fold messages for display, or hide them from the model's context -----------------------
 // Folding only changes how the conversation looks here. Hiding replaces the item in transcript.json with a
-// same-role placeholder; the original is archived under ~/.freehand/storages/conversation-pruner and can be put
+// same-role placeholder; the original is archived under ~/.freehand/storages/less-context-buttons and can be put
 // back while the placeholder is still in the transcript. The journal (conversation history) is never rewritten.
 const PRUNER_ACTIONS = new Set(["collapse", "expand", "hide", "restore"]);
 function prunerLabel(en, zh) { return RL(en, zh); }

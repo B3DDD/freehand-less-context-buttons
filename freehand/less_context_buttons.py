@@ -6,7 +6,7 @@ the transcript item with a tiny placeholder while keeping the original item in
 this module's local archive and leaving the session's journal untouched.
 
 State is local to the machine and lives under
-``$FREEHAND_HOME/storages/conversation-pruner/sessions/<session>.v1.json``.
+``$FREEHAND_HOME/storages/less-context-buttons/sessions/<session>.v1.json``.
 Nothing in this module talks to a network or a model.
 """
 from __future__ import annotations
@@ -20,7 +20,10 @@ from pathlib import Path
 from typing import Any, Iterable
 
 SCHEMA = 1
-STATE_DIR = ("storages", "conversation-pruner", "sessions")
+STATE_DIR = ("storages", "less-context-buttons", "sessions")
+# Freehand 0.2.2 builds of this patch used the old directory name. Its files are
+# still read when the new path is absent, so renaming does not lose archives.
+LEGACY_STATE_DIR = ("storages", "conversation-pruner", "sessions")
 MARKER_RE = re.compile(r"^\[hidden by user: (user:\d+|assistant:\d+)\]$")
 CONTEXT_PREFIX_RE = re.compile(r"^\s*<context>.*?</context>\s*", re.S)
 REASONING_KEYS = (
@@ -42,6 +45,10 @@ def state_dir(home: Path | str | None = None) -> Path:
 
 def state_path(home: Path | str | None, session_id: str) -> Path:
     return state_dir(home) / f"{session_id}.v1.json"
+
+
+def legacy_state_path(home: Path | str | None, session_id: str) -> Path:
+    return _home(home).joinpath(*LEGACY_STATE_DIR) / f"{session_id}.v1.json"
 
 
 def _default_state(session_id: str) -> dict[str, Any]:
@@ -88,10 +95,13 @@ def normalize_state(raw: Any, session_id: str) -> dict[str, Any]:
 
 
 def load_state(home: Path | str | None, session_id: str) -> dict[str, Any]:
-    try:
-        raw = json.loads(state_path(home, session_id).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        raw = None
+    raw = None
+    for path in (state_path(home, session_id), legacy_state_path(home, session_id)):
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8"))
+            break
+        except (OSError, ValueError):
+            continue
     return normalize_state(raw, session_id)
 
 

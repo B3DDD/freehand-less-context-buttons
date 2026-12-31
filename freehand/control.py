@@ -21,7 +21,7 @@ from collections import deque
 from pathlib import Path
 from typing import Any, Callable, NamedTuple
 
-from freehand import attachments, conversation_pruner, export, hooks, inputs, questions, session, ui
+from freehand import attachments, export, hooks, inputs, less_context_buttons, questions, session, ui
 from freehand.runtime import auth, imagefiles, osutil
 from freehand.runtime.agent import Agent, Cancelled, Resume, SessionBusy, image_part
 from freehand.snapshots import SnapshotError, Snapshots
@@ -1379,9 +1379,9 @@ class Controller:
         # branch stay hidden and can still be restored.
         try:
             home = auth.home()
-            conversation_pruner.save_state(
+            less_context_buttons.save_state(
                 home, d.name,
-                conversation_pruner.fork_state(home, self.dir.name, d.name, history(d)))
+                less_context_buttons.fork_state(home, self.dir.name, d.name, history(d)))
         except (OSError, ValueError, TypeError):
             pass  # optional bookkeeping must not fail a branch
         title = session.info(self.dir).get("title") or "Untitled"
@@ -1458,7 +1458,7 @@ class Controller:
         with self.lock:
             events = history(self.dir)
             tokens = self.agent.context_est or self.agent.meta.get("last_context_tokens") or 0
-            return conversation_pruner.state_for(
+            return less_context_buttons.state_for(
                 auth.home(), self.dir.name, events, self.agent.items,
                 tokens=tokens or None, window=self.agent.cfg.get("context_window"))
 
@@ -1490,22 +1490,22 @@ class Controller:
             self.agent.load_transcript_if_edited(when="between turns")
             events = history(self.dir)
             home = auth.home()
-            old_state = conversation_pruner.load_state(home, self.dir.name)
+            old_state = less_context_buttons.load_state(home, self.dir.name)
             try:
-                result = conversation_pruner.prepare_action(
+                result = less_context_buttons.prepare_action(
                     home, self.dir.name, events, self.agent.items, keys, action)
             except ValueError as exc:
                 raise ControlError(str(exc)) from None
             # Persist the archive and flags before touching the transcript so the
             # original text can never be lost if the transcript write fails.
-            conversation_pruner.save_state(home, self.dir.name, result["state"])
+            less_context_buttons.save_state(home, self.dir.name, result["state"])
             if result["items"] is not None:
                 try:
                     session._atomic_write_json(self.dir / "transcript.json", {"items": result["items"]})
                     self.agent.load_transcript_if_edited(when="between turns")
                 except Exception:
                     try:
-                        conversation_pruner.save_state(home, self.dir.name, old_state)
+                        less_context_buttons.save_state(home, self.dir.name, old_state)
                     except OSError:
                         pass
                     raise

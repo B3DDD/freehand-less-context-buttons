@@ -13,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from freehand import conversation_pruner as cp  # noqa: E402
+from freehand import less_context_buttons as cp  # noqa: E402
 
 
 def item(role, content, **extra):
@@ -68,6 +68,16 @@ class StateFileTests(unittest.TestCase):
             self.assertEqual(state["collapsed"], [])
             self.assertEqual(state["hidden"], ["user:0"])
             self.assertEqual(state["excluded"], [])
+
+    def test_legacy_state_directory_is_read_when_new_is_absent(self):
+        with tempfile.TemporaryDirectory() as home:
+            legacy = cp.legacy_state_path(home, "s1")
+            legacy.parent.mkdir(parents=True, exist_ok=True)
+            legacy.write_text('{"hidden": ["user:0"], "originals": {"user:0": {"role": "user"}}}', encoding="utf-8")
+            state = cp.load_state(home, "s1")
+            self.assertEqual(state["hidden"], ["user:0"])
+            cp.save_state(home, "s1", state)
+            self.assertTrue(cp.state_path(home, "s1").is_file())
 
 
 class MessageMapTests(unittest.TestCase):

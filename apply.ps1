@@ -17,14 +17,17 @@ if (-not (Test-Path (Join-Path $Target 'recall.py'))) {
 }
 if (-not (Test-Path (Join-Path $Target 'web'))) { throw "No web/ under $Target" }
 
-$top = @('conversation_pruner.py', 'control.py', 'server.py')
+$top = @('less_context_buttons.py', 'control.py', 'server.py')
 $web = @('app.js', 'index.html', 'app.css', 'i18n.js')
 foreach ($name in $top) {
   Copy-Item (Join-Path $source $name) (Join-Path $Target $name) -Force
 }
+# The older module name is replaced by less_context_buttons.py.
+$legacy = Join-Path $Target 'conversation_pruner.py'
+if (Test-Path -LiteralPath $legacy) { Remove-Item -LiteralPath $legacy -Force }
 foreach ($name in $web) {
   Copy-Item (Join-Path (Join-Path $source 'web') $name) (Join-Path (Join-Path $Target 'web') $name) -Force
 }
 
-Write-Host "Applied conversation-pruner patch to $Target"
+Write-Host "Applied freehand-less-context-buttons patch to $Target"
 Write-Host "Restart the background web server or quit and reopen the desktop app to take effect."
